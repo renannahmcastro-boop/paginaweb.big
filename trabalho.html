@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Busca de CEP - ViaCEP</title>
+  <style>
+    /* CSS simples e limpo */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #f0f4f8;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+    }
+
+    .container {
+      background-color: #ffffff;
+      padding: 2.5rem 2rem;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+      text-align: center;
+      max-width: 420px;
+      width: 100%;
+    }
+
+    h1 {
+      color: #2c3e50;
+      margin-bottom: 1.5rem;
+      font-size: 1.8rem;
+      font-weight: 600;
+    }
+
+    label {
+      display: block;
+      text-align: left;
+      font-weight: 500;
+      color: #4a5568;
+      margin-bottom: 0.4rem;
+      font-size: 0.95rem;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 0.85rem 1rem;
+      font-size: 1rem;
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.2s ease;
+      margin-bottom: 1.2rem;
+      color: #2d3748;
+      background-color: #f7fafc;
+    }
+
+    input[type="text"]:focus {
+      border-color: #4299e1;
+      background-color: #ffffff;
+    }
+
+    button {
+      width: 100%;
+      background-color: #3182ce;
+      color: white;
+      border: none;
+      padding: 0.85rem 1.5rem;
+      font-size: 1.1rem;
+      font-weight: 600;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background-color 0.2s ease, transform 0.1s ease;
+      letter-spacing: 0.3px;
+    }
+
+    button:hover {
+      background-color: #2b6cb0;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    #resultado {
+      margin-top: 1.8rem;
+      background-color: #edf2f7;
+      padding: 1.
+2rem;
+      border-radius: 12px;
+      color: #2d3748;
+      font-size: 0.95rem;
+      line-height: 1.6;
+      text-align
+ left;
+      white-space: pre-line;
+      word-break: break-word;
+      border-left: 4px solid #3182ce;
+    }
+
+    .info-text {
+      color: #718096;
+      font-size: 0.85rem;
+      margin-top: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📬 Consultar CEP</h1>
+
+    <label for="cepInput">Digite o CEP:</label>
+    <input type="text" id="cepInput" placeholder="Ex: 01001000" maxlength="8" inputmode="numeric">
+
+    <button id="buscarBtn">Pesquisar</button>
+
+    <p id="resultado"></p>
+    <p class="info-text">Apenas números, sem pontos ou hífen.</p>
+  </div>
+
+  <script>
+    // Script para buscar CEP na API ViaCEP
+    const inputCep = document.getElementById('cepInput');
+    const botaoBuscar = document.getElementById('buscarBtn');
+    const paragrafoResultado = document.getElementById('resultado');
+
+    // Função para formatar o CEP (remove tudo que não for dígito)
+    function limparCep(valor) {
+      return valor.replace(/\D/g, '');
+    }
+
+    // Função assíncrona para consultar a API
+    async function buscarCep() {
+      let cep = limparCep(inputCep.value);
+
+      // Validação básica
+      if (cep.length !== 8) {
+        paragrafoResultado.textContent = '⚠️ Por favor, digite um CEP com 8 dígitos.';
+        return;
+      }
+
+      // Mostra feedback de carregamento
+      paragrafoResultado.textContent = '🔍 Buscando...';
+
+      try {
+        const resposta = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+        const dados = await resposta.json();
+
+        // Verifica se o CEP existe (a API retorna "erro": true nesse caso)
+        if (dados.erro) {
+          paragrafoResultado.textContent = '❌ CEP não encontrado. Verifique e tente novamente.';
+          return;
+        }
+
+        // Monta a string de resultado com os dados principais
+        const resultadoFormatado = 
+          `📍 ${dados.logradouro || 'Logradouro não informado'}\n` +
+          `🏘️ Bairro: ${dados.bairro || 'Não informado'}\n` +
+          `🏙️ Cidade: ${dados.localidade} / ${dados.uf}\n` +
+          `📮 CEP: ${dados.cep}`;
+
+        paragrafoResultado.textContent = resultadoFormatado;
+
+      } catch (erro) {
+        paragrafoResultado.textContent = '🚫 Erro de conexão. Tente novamente mais tarde.';
+        console.error('Erro ao buscar CEP:', erro);
+      }
+    }
+
+    // Evento de clique no botão
+    botaoBuscar.addEventListener('click', buscarCep);
+
+    // Permite buscar pressionando Enter no campo de CEP
+    inputCep.addEventListener('keypress', function(evento) {
+      if (evento.key === 'Enter') {
+        buscarCep();
+      }
+    });
+
+    // Limpa o campo automaticamente ao digitar (só aceita números)
+    inputCep.addEventListener('input', function() {
+      this.value = limparCep(this.value);
+    });
+  </script>
+</body>
+</html>
